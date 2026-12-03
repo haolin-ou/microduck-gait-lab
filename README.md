@@ -45,3 +45,12 @@ No upstream trained policy, vendor mesh, CAD archive, private coursework, eye-co
 ## Reproduction scope
 
 The supported entry point is the offline audit above. Historical launch scripts are retained as evidence and must not be interpreted as a supported installation procedure. Missing runtime components, failed recovery tests and missing hardware footage are tracked explicitly in the experiment READMEs and validation report.
+
+## Recovered costume assets and frames
+
+These recovered files extend the historical evidence archive. Their checks verify preserved artifacts; they do not establish new hardware, training or full-scene simulation results. Existing failures and reproduction limits remain applicable.
+
+- [66 original costume meshes](experiments/costume-visual/assets/README.md)
+- [Seven historical simulation screenshots](experiments/costume-visual/gallery/README.md)
+
+[Recovered historical notes and logs](evidence/recovered-notes/README.md) distinguishes original recorded claims from current validation.
