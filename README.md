@@ -12,9 +12,29 @@ Evidence-led exploration of Microduck policy deployment, gait parameters and sim
 | [Mass and payload](experiments/mass-payload/README.md) | Overall mass/size controls, per-servo settings, weighted mouth object and releasable weld | Existing code, presets, screenshots and historical reports; ideal grip, not measured hardware load capacity |
 | [Visual costume](experiments/costume-visual/README.md) | Visual shell integration and recorded original-policy simulation | Actual recorded simulation GIF; visual shell adds no mass/contact; stored regressions failed |
 
+## Visual tour of the changes
+
+### Penguin-inspired controller
+
+![Recovered penguin controller commands, not a physics result](experiments/penguin/media/controller-parameters.png)
+
+The recovered controller implements a low foot path, alternating legs, hip sway and gradual starts/stops. This new plot explains the actual saved equations and parameters; **it is not a simulation screenshot or a measured trajectory**. The penguin-specific recording and final runtime remain missing. [Source and reproduction details](experiments/penguin/README.md#controller-parameter-illustration).
+
+### Visual shell integration: costume and original robot
+
+![Historical comparison of costume and original Microduck](experiments/costume-visual/gallery/costume-and-original.png)
+
+An original project render comparing the visual shell with the underlying Pollen Robotics Microduck. This appearance experiment is separate from the penguin controller: its costume adds no mass or contact geometry. [All seven original screenshots and their provenance](experiments/costume-visual/gallery/README.md).
+
+### Mass controls and simulated payload
+
 ![Mass and geometry controls](experiments/mass-payload/evidence/overall-overall.png)
 
 ![Simulated mouth payload](experiments/mass-payload/evidence/holding-scene.png)
+
+These historical interface images show mass/geometry controls and the simulated mouth-object experiment. The saved payload preset is **20 g / 18 mm**, held with an ideal releasable weld. They do not establish a physical robot's carrying capacity or a controlled before/after weight comparison. [Settings, recorded checks and limitations](experiments/mass-payload/README.md).
+
+### Recorded simulation motion
 
 ![Historical costume simulation preview](media/costume-preview.gif)
 
