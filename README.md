@@ -1,5 +1,7 @@
 # Microduck Gait Lab
 
+[English README](README.en.md)
+
 Evidence-led exploration of Microduck policy deployment, gait parameters and simulated payloads.
 
 **Status: evidence archive with a runnable offline audit; the full robot runtime is incomplete.** The reproducible milestone is a source/configuration/evidence audit. Historical physics experiments are presented separately from checks rerun during packaging. No policy was trained for this release.
