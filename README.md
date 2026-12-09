@@ -76,3 +76,7 @@ These recovered files extend the historical evidence archive. Their checks verif
 - [Seven historical simulation screenshots](experiments/costume-visual/gallery/README.md)
 
 [Recovered historical notes and logs](evidence/recovered-notes/README.md) distinguishes original recorded claims from current validation.
+
+## 步态验证
+
+[原版策略与 20 g 外壳](experiments/gait-validation/README.md)

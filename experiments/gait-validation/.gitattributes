@@ -1,0 +1,4 @@
+sources/** -text -whitespace
+third_party/bam/** -text -whitespace
+results/** -text -whitespace
+replay/** -text
