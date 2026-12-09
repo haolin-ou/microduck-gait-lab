@@ -79,4 +79,4 @@ These recovered files extend the historical evidence archive. Their checks verif
 
 ## Gait validation
 
-[Stock policy and the 20 g shell](experiments/gait-validation/README.en.md)
+[Gait validation through stage 2](experiments/gait-validation/README.en.md)

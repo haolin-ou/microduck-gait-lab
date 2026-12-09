@@ -164,7 +164,10 @@ def run_trial(args,seed,shell):
     initial=sim.sample();initial.update(obs=sim.observations([0,0,0]),action=np.zeros(14),tau=np.zeros(14),shell_pen_mm=max((p['penetration_mm'] for p in sim.initial_shell_interference),default=0.),command=[0.,0.,0.])
     rows=[initial];worst_pairs=sim.initial_shell_interference;failure=None
     for i in range(round((args.duration+4)/CONTROL_DT)):
-        command=[args.speed if 2<=sim.data.time<2+args.duration else 0.,0.,0.]
+        walking=2<=sim.data.time<2+args.duration
+        yaw_error=math.remainder(initial['yaw']-rows[-1]['yaw'],2*math.pi)
+        yaw_rate=float(np.clip(args.heading_gain*yaw_error,-args.heading_limit,args.heading_limit)) if walking else 0.
+        command=[args.speed if walking else 0.,0.,yaw_rate]
         try:
             obs,action,tau,pen,pairs=sim.step(command)
         except Exception as exc:
@@ -193,7 +196,12 @@ def run_trial(args,seed,shell):
     result['fit_passed']=bool(float(arrays['shell_pen_mm'].max())<=.5)
     result['slip_passed']=max(slip_paths,default=0.)<=.015
     result['passed']=bool(result['walking_passed'] and result['fit_passed'] and result['slip_passed'])
+    final_yaw_deg=float(np.degrees(math.remainder(arrays['yaw'][measured][-1]-initial['yaw'],2*math.pi)))
+    if args.heading_gain:
+        result['heading_passed']=abs(final_yaw_deg)<=10.
+        result['passed']=bool(result['passed'] and result['heading_passed'])
     result.update(seed=seed,initial_angular_velocity_rad_s=sim.perturbation,mass_g=float(sim.model.body_mass.sum()*1000),shell=shell,
+                  heading_gain=args.heading_gain,heading_limit_rad_s=args.heading_limit,final_walk_heading_error_deg=final_yaw_deg,
                   policy_sha256=sha(args.policy),policy_metadata=sim.meta,physics_dt_s=DT,control_dt_s=CONTROL_DT,
                   duration_s=float(arrays['t'][-1]),command_speed_m_s=args.speed,error=failure,
                   initial_shell_interference=sim.initial_shell_interference,worst_shell_interference=worst_pairs,
@@ -226,8 +234,10 @@ def main():
     parser.add_argument('--case',choices=['baseline','shell'],default='baseline');parser.add_argument('--label',default='baseline')
     parser.add_argument('--duration',type=float,default=20.);parser.add_argument('--speed',type=float,default=.15)
     parser.add_argument('--seeds',type=int,nargs='+',default=[0,1,2]);parser.add_argument('--shell-config',type=Path)
+    parser.add_argument('--heading-gain',type=float,default=0.);parser.add_argument('--heading-limit',type=float,default=.6)
     args=parser.parse_args()
     if args.duration<1 or args.speed<=0:parser.error('duration >=1 and positive forward speed required')
+    if not math.isfinite(args.heading_gain) or not math.isfinite(args.heading_limit) or args.heading_gain<0 or args.heading_limit<=0:parser.error('heading gain must be finite and nonnegative; limit must be finite and positive')
     if not args.label or not all(char.isascii() and (char.isalnum() or char in '_-') for char in args.label):
         parser.error('label must use ASCII letters, digits, underscores or hyphens')
     if (ROOT / 'results' / args.label).exists():

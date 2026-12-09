@@ -1,8 +1,8 @@
-# MicroDuck 步态验证 · 阶段 1
+# MicroDuck 步态验证 · 阶段 2
 
-[English](README.en.md) · [实验报告](REPORT.md) · [来源及许可](THIRD_PARTY.md) · [独立复现记录](VERIFICATION-stage-1.md)
+[English](README.en.md) · [实验报告](REPORT.md) · [来源及许可](THIRD_PARTY.md) · [独立复现记录](VERIFICATION-stage-2.md)
 
-原装与 20 g 带壳模型在平地仿真中各通过 3/3。偏航率命令为零时，两组均明显向右转。带壳速度略降，支撑脚滑移增加。
+加入有界航向反馈后，六次配对仿真的峰值绝对偏航均低于 10°，原装和带壳各通过 3/3。起步仍慢，不同初态的速度波动明显。
 
 ## 复现
 
@@ -20,16 +20,18 @@ python verify_checksums.py
 
 ```text
 python -m unittest -v
-python validate.py --case baseline --label repro_baseline --speed .3 --seeds 0 1 2
-python validate.py --case shell --label repro_shell --speed .3 --seeds 0 1 2
+python validate.py --case baseline --label repro_baseline --speed .3 --seeds 0 1 2 --heading-gain 2 --heading-limit .6
+python validate.py --case shell --label repro_shell --speed .3 --seeds 0 1 2 --heading-gain 2 --heading-limit .6
+python audit_heading.py --output heading-audit-local.json
 ```
 
-每次仿真使用新的输出标签。归档结果见 [baseline_20s](results/baseline_20s/summary.json) · [shell_initial_20s](results/shell_initial_20s/summary.json)。实验为平地 CPU 仿真。
+每次仿真使用新的输出标签。归档结果见 [baseline_heading_20s](results/baseline_heading_20s/summary.json) · [shell_heading_20s](results/shell_heading_20s/summary.json)。实验为平地 CPU 仿真。
 
 ## 回放
 
 - 原装与带壳 · [GIF](replay/paired_seed_0_1x.gif) · [逐帧图](replay/contact_sheet_seed_0.png)
+- 航向反馈 · [GIF](replay/paired_seed_0_1x_heading.gif) · [逐帧图](replay/contact_sheet_seed_0_heading.png)
 
 回放使用 Pollen Robotics 几何，展示仿真步态和测试壳，按 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 分享。详见[署名与改动](THIRD_PARTY.md)。
 
-若环境支持 MuJoCo OpenGL，可重新生成一组对比回放。命令为 `python replay.py --output replay-local`。
+若环境支持 MuJoCo OpenGL，可重新生成一组对比回放。命令为 `python replay.py --heading --output replay-local`。

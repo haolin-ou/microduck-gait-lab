@@ -7,6 +7,8 @@ from validate import ROOT, build_model, mujoco, np
 
 def main():
     parser = argparse.ArgumentParser()
+    variants = parser.add_mutually_exclusive_group()
+    variants.add_argument('--heading', action='store_true')
     parser.add_argument('--output', required=True, help='New output directory for regenerated media')
     args = parser.parse_args()
     output = ROOT / args.output
@@ -14,8 +16,8 @@ def main():
     frames = []
     width, height = 320, 224
     sheet = Image.new('RGB', (width * 3, height * 2))
-    labels = ['baseline_20s', 'shell_initial_20s']
-    suffix = ''
+    labels = ['baseline_heading_20s', 'shell_heading_20s'] if args.heading else ['baseline_20s', 'shell_initial_20s']
+    suffix = '_heading' if args.heading else ''
     titles = ['Original', '20 g shell']
     for row, (label, title) in enumerate(zip(labels, titles)):
         folder = ROOT / 'results' / label

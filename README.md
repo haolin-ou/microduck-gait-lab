@@ -79,4 +79,4 @@ These recovered files extend the historical evidence archive. Their checks verif
 
 ## 步态验证
 
-[原版策略与 20 g 外壳](experiments/gait-validation/README.md)
+[步态验证至阶段 2](experiments/gait-validation/README.md)
