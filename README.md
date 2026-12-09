@@ -79,4 +79,4 @@ These recovered files extend the historical evidence archive. Their checks verif
 
 ## 步态验证
 
-[步态验证至阶段 2](experiments/gait-validation/README.md)
+[步态验证至阶段 3](experiments/gait-validation/README.md)

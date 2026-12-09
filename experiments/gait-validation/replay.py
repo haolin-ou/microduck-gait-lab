@@ -9,6 +9,7 @@ def main():
     parser = argparse.ArgumentParser()
     variants = parser.add_mutually_exclusive_group()
     variants.add_argument('--heading', action='store_true')
+    variants.add_argument('--startup-case', choices=['baseline', 'shell'])
     parser.add_argument('--output', required=True, help='New output directory for regenerated media')
     args = parser.parse_args()
     output = ROOT / args.output
@@ -19,6 +20,10 @@ def main():
     labels = ['baseline_heading_20s', 'shell_heading_20s'] if args.heading else ['baseline_20s', 'shell_initial_20s']
     suffix = '_heading' if args.heading else ''
     titles = ['Original', '20 g shell']
+    if args.startup_case:
+        labels = [f'startup_validation_{profile}_{args.startup_case}' for profile in ['control', 'pulse40']]
+        suffix = f'_startup_{args.startup_case}'
+        titles = ['Heading control', '0.40 m/s launch']
     for row, (label, title) in enumerate(zip(labels, titles)):
         folder = ROOT / 'results' / label
         trial = json.loads((folder / 'trial_0.json').read_text(encoding='utf8'))

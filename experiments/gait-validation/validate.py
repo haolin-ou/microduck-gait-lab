@@ -79,7 +79,7 @@ def classify_walk(t,x,clearance,upright,height):
                 fell=bool(falls),first_fall_s=float(t[falls[0][0]]) if falls else None)
 
 class Simulation:
-    def __init__(self,source,policy,shell,seed):
+    def __init__(self,source,policy,shell,seed,initial_angular_velocity=None):
         self.model=build_model(source,shell);self.data=mujoco.MjData(self.model)
         options=ort.SessionOptions();options.intra_op_num_threads=1;options.inter_op_num_threads=1
         self.session=ort.InferenceSession(Path(policy).read_bytes(),sess_options=options,providers=['CPUExecutionProvider'])
@@ -102,7 +102,8 @@ class Simulation:
         self.data.qpos[:7]=[0,0,.125,1,0,0,0];self.data.qpos[self.qidx]=HOME
         # Paired deterministic initial angular-velocity perturbations, not random noise per run.
         perturbations=[(0.,0.,0.),(.03,-.02,0.),(-.03,.02,0.)]
-        self.perturbation=perturbations[seed%3];self.data.qvel[3:6]=self.perturbation
+        self.perturbation=perturbations[seed%3] if initial_angular_velocity is None else initial_angular_velocity
+        self.data.qvel[3:6]=self.perturbation
         mujoco.mj_forward(self.model,self.data)
         self.bam.reset(self.data.qpos);self.bam.q_target=HOME.copy();self.previous=np.zeros(14)
         self.initial_shell_interference=self.geometry_interference()
@@ -159,15 +160,18 @@ class Simulation:
                     foot_xy=self.data.geom_xpos[self.feet,:2].copy(),upright=rot[2,2],height=self.data.xpos[self.root,2],
                     roll=math.atan2(rot[2,1],rot[2,2]),pitch=math.asin(np.clip(-rot[2,0],-1,1)),yaw=math.atan2(rot[1,0],rot[0,0]))
 
-def run_trial(args,seed,shell):
-    sim=Simulation(args.source,args.policy,shell,seed)
+def run_trial(args,seed,shell,*,command_profile=None,initial_angular_velocity=None):
+    sim=Simulation(args.source,args.policy,shell,seed,initial_angular_velocity)
     initial=sim.sample();initial.update(obs=sim.observations([0,0,0]),action=np.zeros(14),tau=np.zeros(14),shell_pen_mm=max((p['penetration_mm'] for p in sim.initial_shell_interference),default=0.),command=[0.,0.,0.])
     rows=[initial];worst_pairs=sim.initial_shell_interference;failure=None
     for i in range(round((args.duration+4)/CONTROL_DT)):
         walking=2<=sim.data.time<2+args.duration
         yaw_error=math.remainder(initial['yaw']-rows[-1]['yaw'],2*math.pi)
         yaw_rate=float(np.clip(args.heading_gain*yaw_error,-args.heading_limit,args.heading_limit)) if walking else 0.
-        command=[args.speed if walking else 0.,0.,yaw_rate]
+        forward_speed = args.speed if walking else 0.
+        if walking and command_profile is not None:
+            forward_speed,yaw_rate = command_profile(sim.data.time-2,forward_speed,yaw_rate)
+        command=[forward_speed,0.,yaw_rate]
         try:
             obs,action,tau,pen,pairs=sim.step(command)
         except Exception as exc:
