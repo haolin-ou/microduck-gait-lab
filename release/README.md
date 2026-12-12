@@ -7,3 +7,7 @@
 ZIP SHA-256
 
 91af35495a16c7aef284bcc0a1dee8d61a0754db6f72a2ac9f41dcac7caa8a68
+
+复测见 gait-diagnostic.json。三次前进的净横偏约 3–4 cm（约 43–45 cm 的净平移）；原地转向净平移约 3–6 cm。0.16 m/s 的瞬时绝对横向速度误差主要反映周期性摇摆。保留原验收阈值与原始验收结果。
+
+包内部署说明由 kissqy 的训练中控生成。中控及其说明保留上游归属，见 KISSQY-TRAINING-NOTICE.md 和 KISSQY-PERSONAL-NONCOMMERCIAL.txt。
