@@ -1,0 +1,8 @@
+*.local.log
+*.pt
+*.onnx
+__pycache__/
+wheels/
+*.local.lock
+exports/
+reference/

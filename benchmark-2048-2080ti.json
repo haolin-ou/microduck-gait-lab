@@ -1,0 +1,11 @@
+{
+  "op": "train",
+  "engine": "official_0151",
+  "task": "Mjlab-Velocity-Flat-Backlash-MicroDuck",
+  "run_name": "own_hd1910_flat_benchmark_2048_2080ti",
+  "num_envs": 2048,
+  "iterations": 30,
+  "seed": 42,
+  "training_firmware_p": 5,
+  "training_action_scale": 1.0
+}

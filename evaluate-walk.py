@@ -1,0 +1,111 @@
+import argparse
+import json
+from pathlib import Path
+from statistics import mean
+
+import mjlab.tasks
+import torch
+from mjlab.envs import ManagerBasedRlEnv
+from mjlab.rl import RslRlVecEnvWrapper
+from mjlab.tasks.registry import load_env_cfg, load_rl_cfg
+
+from training.official_adapter import register_tasks
+from training.runtime_adapter import apply_agent, apply_env, apply_recipe, configure_evaluation_events
+from training.sim_protocol import OnnxPolicy
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--onnx", type=Path)
+parser.add_argument("--probe", action="store_true", help="Run five zero-action steps to verify the simulation setup")
+args = parser.parse_args()
+if (args.onnx is None) == (not args.probe):
+    parser.error("Use either --probe or --onnx PATH.")
+
+torch.set_num_threads(2)
+register_tasks()
+request = json.loads(Path(__file__).with_name("walk-training-2080ti.json").read_text(encoding="utf-8"))
+request["op"] = "onnx"
+request["policy_parameters"] = request.copy()
+cfg = apply_env(load_env_cfg(request["task"], play=True), request)
+agent = apply_agent(load_rl_cfg(request["task"]), request)
+apply_recipe(cfg, agent, request)
+configure_evaluation_events(cfg, request)
+cfg.scene.num_envs = 1
+env = RslRlVecEnvWrapper(ManagerBasedRlEnv(cfg=cfg, device="cpu"), clip_actions=agent.clip_actions)
+
+try:
+    world = env.unwrapped
+    robot = world.scene["robot"].data
+    target = torch.zeros(3, device=env.device)
+    for name in ("twist", "head_pose", "body_pose"):
+        if name not in world.command_manager.active_terms:
+            continue
+        term = world.command_manager.get_term(name)
+
+        def step_command(dt, term=term, original=term.compute, name=name):
+            original(dt)
+            if name == "twist":
+                term.command[0, :3] = target
+            else:
+                term.command.zero_()
+
+        term.compute = step_command
+
+    if args.probe:
+        env.reset()
+        for _ in range(5):
+            env.step(torch.zeros((1, env.num_actions), device=env.device))
+        print(json.dumps({"cpu_steps": 5, "action_width": env.num_actions, "dt_seconds": world.step_dt}))
+        raise SystemExit(0)
+
+    model = args.onnx.resolve()
+    groups = agent.obs_groups["actor"]
+    first = env.get_observations()
+    width = sum(first[name].shape[-1] for name in groups)
+    policy = OnnxPolicy(model, width, env.num_actions, groups, env.device)
+    trials = []
+    phases = (
+        ("stand", (0.0, 0.0, 0.0)),
+        ("forward", (0.2, 0.0, 0.0)),
+        ("turn_left", (0.0, 0.0, 0.6)),
+        ("turn_right", (0.0, 0.0, -0.6)),
+        ("stop", (0.0, 0.0, 0.0)),
+    )
+    for seed in (42, 43, 44):
+        env.seed(seed)
+        target.zero_()
+        obs, _ = env.reset()
+        policy.reset()
+        for label, command in phases:
+            target[:] = torch.tensor(command, device=env.device)
+            rows = []
+            resets = 0
+            for step in range(round(3.0 / world.step_dt)):
+                obs, _, done, _ = env.step(policy(obs))
+                if bool(done[0]):
+                    resets += 1
+                    policy.reset()
+                if step * world.step_dt >= 1.0:
+                    linear = robot.root_link_lin_vel_b[0]
+                    angular = robot.root_link_ang_vel_b[0]
+                    gravity = robot.projected_gravity_b[0]
+                    rows.append((float(linear[0]), float(linear[1]), float(angular[2]), -float(gravity[2])))
+            forward_error = mean(abs(row[0] - command[0]) for row in rows)
+            lateral_error = mean(abs(row[1] - command[1]) for row in rows)
+            turn_error = mean(abs(row[2] - command[2]) for row in rows)
+            upright = min(row[3] for row in rows)
+            trials.append({
+                "seed": seed,
+                "phase": label,
+                "command": command,
+                "episode_resets": resets,
+                "mean_absolute_forward_error_m_s": forward_error,
+                "mean_absolute_lateral_error_m_s": lateral_error,
+                "mean_absolute_yaw_error_rad_s": turn_error,
+                "minimum_upright_alignment": upright,
+                "passes": resets == 0 and upright >= 0.75 and max(forward_error, lateral_error) <= 0.08 and turn_error <= 0.25,
+            })
+    result = {"model": model.name, "scope": "flat ground simulation", "passes": all(t["passes"] for t in trials), "trials": trials}
+    model.with_suffix(".gait-evaluation.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(result, indent=2))
+finally:
+    env.close()

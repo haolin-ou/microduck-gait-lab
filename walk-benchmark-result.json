@@ -1,0 +1,24 @@
+{
+  "benchmarks": [
+    {
+      "environments": 2048,
+      "average_seconds_per_iteration": 3.1484,
+      "control_steps_per_second": 15611.739296150425,
+      "peak_gpu_mib": 4791,
+      "gpu_capacity_mib": 11264,
+      "fits": true
+    },
+    {
+      "environments": 4096,
+      "average_seconds_per_iteration": 4.5604,
+      "control_steps_per_second": 21556.00385931059,
+      "peak_gpu_mib": 7689,
+      "gpu_capacity_mib": 11264,
+      "fits": true
+    }
+  ],
+  "selected_environments": 4096,
+  "reference_iterations_at_4096_environments": 50000,
+  "requested_iterations": 50000,
+  "estimated_training_hours": 63.33888888888888
+}
