@@ -11,11 +11,13 @@ from training import runtime_adapter
 _apply_base_env = runtime_adapter.apply_env
 
 
-def lateral_velocity_error(env, command_name):
-    command = env.command_manager.get_command(command_name)[:, 1]
+def lateral_velocity_error(env, command_name, turn_scale=1.0):
+    command = env.command_manager.get_command(command_name)
     actual = env.scene["robot"].data.root_link_lin_vel_b[:, 1]
-    error = torch.nan_to_num(actual - command).clamp(-1.0, 1.0)
-    return error.square()
+    error = torch.nan_to_num(actual - command[:, 1]).clamp(-1.0, 1.0)
+    turn_fraction = (command[:, 2].abs() / 0.6).clamp(max=1.0)
+    scale = 1.0 - (1.0 - turn_scale) * turn_fraction
+    return error.square() * scale
 
 
 def apply_lateral_tracking(cfg, request):
@@ -26,10 +28,13 @@ def apply_lateral_tracking(cfg, request):
             raise ValueError("Lateral penalty is scoped to the HD1910 flat walking task.")
         if type(weight) not in (int, float) or not math.isfinite(weight) or not 0 < weight <= 30:
             raise ValueError("Lateral penalty must be finite and between 0 and 30.")
+        turn_scale = request.get("turn_lateral_penalty_scale", 1.0)
+        if type(turn_scale) not in (int, float) or not 0 <= turn_scale <= 1:
+            raise ValueError("Turn lateral penalty scale must be between 0 and 1.")
         result.rewards["target_lateral_velocity_error"] = RewardTermCfg(
             func=lateral_velocity_error,
             weight=-weight,
-            params={"command_name": "twist"},
+            params={"command_name": "twist", "turn_scale": turn_scale},
         )
     return result
 
