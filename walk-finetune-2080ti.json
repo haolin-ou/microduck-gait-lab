@@ -1,0 +1,15 @@
+{
+  "op": "train",
+  "engine": "official_0151",
+  "task": "Mjlab-Velocity-Flat-Backlash-MicroDuck",
+  "run_name": "own_hd1910_flat_walk_finetune_linvel3_2080ti",
+  "num_envs": 4096,
+  "iterations": 2000,
+  "seed": 42,
+  "training_firmware_p": 5,
+  "training_action_scale": 1.0,
+  "checkpoint": "/root/microduck-training-studio/engines/official_0151/logs/rsl_rl/velocity/2026-12-09_21-03-54_own_hd1910_flat_walk_4096_2080ti/model_49999.pt",
+  "reward_weights": {
+    "track_linear_velocity": 3.0
+  }
+}

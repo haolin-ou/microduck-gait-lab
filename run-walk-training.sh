@@ -17,4 +17,9 @@ if ! flock -n 9; then
   exit 1
 fi
 nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv,noheader
-"$uv_bin" run --frozen --no-sync python -u -m training.runtime_adapter "$request" 2>&1 | tee -a "$project_dir/walk-training.local.log"
+if [[ $# -ge 2 ]]; then
+  runner=$(realpath -e -- "$2")
+  "$uv_bin" run --frozen --no-sync python -u "$runner" "$request" 2>&1 | tee -a "$project_dir/walk-training.local.log"
+else
+  "$uv_bin" run --frozen --no-sync python -u -m training.runtime_adapter "$request" 2>&1 | tee -a "$project_dir/walk-training.local.log"
+fi

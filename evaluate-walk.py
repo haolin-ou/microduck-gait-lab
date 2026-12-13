@@ -1,5 +1,6 @@
 import argparse
 import json
+from math import atan2, cos, hypot, sin
 from pathlib import Path
 from statistics import mean
 
@@ -16,13 +17,14 @@ from training.sim_protocol import OnnxPolicy
 parser = argparse.ArgumentParser()
 parser.add_argument("--onnx", type=Path)
 parser.add_argument("--probe", action="store_true", help="Run five zero-action steps to verify the simulation setup")
+parser.add_argument("--request", type=Path, default=Path(__file__).with_name("walk-training-2080ti.json"))
 args = parser.parse_args()
 if (args.onnx is None) == (not args.probe):
     parser.error("Use either --probe or --onnx PATH.")
 
 torch.set_num_threads(2)
 register_tasks()
-request = json.loads(Path(__file__).with_name("walk-training-2080ti.json").read_text(encoding="utf-8"))
+request = json.loads(args.request.read_text(encoding="utf-8"))
 request["op"] = "onnx"
 request["policy_parameters"] = request.copy()
 cfg = apply_env(load_env_cfg(request["task"], play=True), request)
@@ -78,6 +80,9 @@ try:
         for label, command in phases:
             target[:] = torch.tensor(command, device=env.device)
             rows = []
+            x0, y0 = [float(v) for v in robot.root_link_pos_w[0, :2]]
+            qw, qx, qy, qz = [float(v) for v in robot.root_link_quat_w[0]]
+            yaw0 = atan2(2 * (qw*qz + qx*qy), 1 - 2 * (qy*qy + qz*qz))
             resets = 0
             for step in range(round(3.0 / world.step_dt)):
                 obs, _, done, _ = env.step(policy(obs))
@@ -98,6 +103,9 @@ try:
                 "phase": label,
                 "command": command,
                 "episode_resets": resets,
+                "mean_signed_body_lateral_m_s": mean(row[1] - command[1] for row in rows),
+                "net_lateral_displacement_m": -sin(yaw0) * (float(robot.root_link_pos_w[0, 0]) - x0) + cos(yaw0) * (float(robot.root_link_pos_w[0, 1]) - y0),
+                "net_planar_displacement_m": hypot(float(robot.root_link_pos_w[0, 0]) - x0, float(robot.root_link_pos_w[0, 1]) - y0),
                 "mean_absolute_forward_error_m_s": forward_error,
                 "mean_absolute_lateral_error_m_s": lateral_error,
                 "mean_absolute_yaw_error_rad_s": turn_error,

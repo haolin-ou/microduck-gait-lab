@@ -3,7 +3,8 @@ set -euo pipefail
 
 project_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 engine="$HOME/microduck-training-studio/engines/official_0151"
-project_name=$("$engine/.venv/bin/python" -c 'import json,sys; print(json.load(open(sys.argv[1]))["run_name"])' "$project_dir/walk-training-2080ti.json")
+request_path=$(realpath -e -- "${2:-$project_dir/walk-training-2080ti.json}")
+project_name=$("$engine/.venv/bin/python" -c 'import json,sys; print(json.load(open(sys.argv[1]))["run_name"])' "$request_path")
 iteration=${1:?Pass the checkpoint iteration}
 [[ "$iteration" =~ ^[0-9]+$ ]] && (( iteration >= 1000 ))
 export PYTHONPATH="$project_dir/../Microduck-kissqy/microduck-hd1910/training-console"
@@ -17,11 +18,11 @@ run=$(grep -F 'Logging experiment in directory: logs/rsl_rl/velocity/' "$project
 checkpoint="$run/model_$iteration.pt"
 echo "Waiting for $checkpoint."
 until "$engine/.venv/bin/python" -c 'import sys,zipfile; sys.exit(not zipfile.is_zipfile(sys.argv[1]))' "$checkpoint"; do
-  if ! pgrep -f '[p]ython -u -m training.runtime_adapter .*/walk-training-2080ti.json' >/dev/null; then
+  if ! pgrep -f "[p]ython -u -m training.runtime_adapter .*'$request_path'|[p]ython -u -m training.runtime_adapter .*$request_path" >/dev/null; then
     echo "Training ended before checkpoint $iteration was written." >&2
     exit 1
   fi
   sleep 20
 done
-nice -n 10 "$engine/.venv/bin/python" -u "$project_dir/export-walk-checkpoint.py" --checkpoint "$iteration"
-nice -n 10 "$engine/.venv/bin/python" -u "$project_dir/evaluate-walk.py" --onnx "$project_dir/exports/${run##*/}/$iteration/walk.onnx"
+nice -n 10 "$engine/.venv/bin/python" -u "$project_dir/export-walk-checkpoint.py" --checkpoint "$iteration" --request "$request_path"
+nice -n 10 "$engine/.venv/bin/python" -u "$project_dir/evaluate-walk.py" --request "$request_path" --onnx "$project_dir/exports/${run##*/}/$iteration/walk.onnx"

@@ -12,12 +12,13 @@ from training.runtime_adapter import main
 parser = argparse.ArgumentParser()
 parser.add_argument("--checkpoint", type=int, help="Iteration number of a saved checkpoint")
 parser.add_argument("--check-receipt", action="store_true", help="Check the recorded training config before a checkpoint exists")
+parser.add_argument("--request", type=Path, default=Path(__file__).with_name("walk-training-2080ti.json"))
 args = parser.parse_args()
 if not args.check_receipt and (args.checkpoint is None or args.checkpoint < 1000):
     parser.error("Use --check-receipt or specify a saved iteration >= 1000")
 
 directory = Path(__file__).resolve().parent
-request = json.loads((directory / "walk-training-2080ti.json").read_text(encoding="utf-8"))
+request = json.loads(args.request.read_text(encoding="utf-8"))
 log = (directory / "walk-training.local.log").read_text(encoding="utf-8", errors="replace")
 receipt = None
 prefix = "MICRODUCK_ADAPTER "
