@@ -29,6 +29,12 @@ def apply_lateral_tracking(cfg, request):
                 or not 0 < interval[0] <= interval[1]):
             raise ValueError("Expected two ordered positive push intervals in seconds.")
         result.events["push_robot"].interval_range_s = tuple(interval)
+    speed = request.get("push_speed_m_s")
+    if speed is not None:
+        if type(speed) not in (int, float) or not math.isfinite(speed) or speed <= 0:
+            raise ValueError("Push speed must be finite and positive.")
+        velocity_range = result.events["push_robot"].params["velocity_range"]
+        velocity_range.update(x=(-speed, speed), y=(-speed, speed))
     weight = request.get("lateral_tracking_penalty")
     if weight is not None:
         if request["task"] != "Mjlab-Velocity-Flat-Backlash-MicroDuck":

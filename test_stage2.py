@@ -17,4 +17,12 @@ with patch.object(runner, "_apply_base_env", return_value=cfg):
         pass
     else:
         raise AssertionError("inverted interval accepted")
+    runner.apply_lateral_tracking(cfg, {"push_speed_m_s": 0.4})
+    assert event.params["velocity_range"] == {"x": (-.4, .4), "y": (-.4, .4)}
+    for invalid in (0, -1, True, float("nan")):
+        try:
+            runner.apply_lateral_tracking(cfg, {"push_speed_m_s": invalid})
+        except ValueError:
+            continue
+        raise AssertionError("invalid push speed accepted")
 print("stage 2 push schedule passed")

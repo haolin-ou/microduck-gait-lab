@@ -19,7 +19,10 @@ parser.add_argument("--onnx", type=Path)
 parser.add_argument("--probe", action="store_true", help="Run five zero-action steps to verify the simulation setup")
 parser.add_argument("--request", type=Path, default=Path(__file__).with_name("walk-training-2080ti.json"))
 parser.add_argument("--push-test", action="store_true", help="Apply a fixed horizontal velocity pulse in each phase")
+parser.add_argument("--strong-push", action="store_true", help="Use 0.40 m/s pulses instead of 0.25 m/s")
 args = parser.parse_args()
+if args.strong_push:
+    args.push_test = True
 if (args.onnx is None) == (not args.probe):
     parser.error("Use either --probe or --onnx PATH.")
 
@@ -76,7 +79,8 @@ try:
         ("turn_right", (0.0, 0.0, -0.6)),
         ("stop", (0.0, 0.0, 0.0)),
     )
-    pulses = (("y", 0.25), ("y", -0.25), ("x", 0.25))
+    speed = 0.40 if args.strong_push else 0.25
+    pulses = (("y", speed), ("y", -speed), ("x", speed))
     for seed, (axis, delta) in zip((42, 43, 44), pulses, strict=True):
         env.seed(seed)
         target.zero_()
@@ -133,7 +137,7 @@ try:
     if args.push_test:
         result["scope"] = "flat ground simulation with fixed velocity pulses"
         result["startup_seed"] = cfg.seed
-        suffix = ".push-evaluation.json"
+        suffix = ".strong-push-evaluation.json" if args.strong_push else ".push-evaluation.json"
     model.with_suffix(suffix).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2))
 finally:

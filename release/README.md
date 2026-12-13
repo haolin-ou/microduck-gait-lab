@@ -1,5 +1,20 @@
 # HD1910 平地行走模型
 
+## 53305 · 增强推扰实验版
+
+[实验模型](53305/walk.zip) · [训练配置](../walk-stage2-pair-2080ti.json) · [平地报告](53305/walk.gait-evaluation.json) · [普通推扰](53305/walk.push-evaluation.json) · [增强推扰](53305/walk.strong-push-evaluation.json) · [基线增强推扰](53305/baseline-53304.strong-push-evaluation.json)
+
+从 53304 续训 2 轮。随机推扰间隔 2–4 秒，水平两轴各 ±0.40 m/s。使用 evaluate-walk.py 的 --strong-push 选项复测 0.40 m/s 定向扰动。两档推扰用相同的启动种子、方向和时间。平地测试沿用原始流程，启动环境可能有波动。
+
+| 版本 | 平地 | 0.25 m/s 推扰 | 0.40 m/s 推扰 | 两档受扰最大倾角 |
+| --- | --- | --- | --- | --- |
+| 53304 基线 | 15/15 | 15/15 | 14/15 | 8.79°、14.44° |
+| 53305 实验版 | 14/15 | 15/15 | 14/15 | 8.51°、14.15° |
+
+两版各 45 项均零复位。实验版平地与增强推扰各有一项右转超标，继续保留 53304 为基线。倾角差异仅来自本次仿真，尚未验证实机表现。
+
+ZIP SHA-256 54AEA0BF11BD1528A62214386F547D8D60EE0D5ACA2B28571B9A7C5BAACBF63E
+
 ## 53304 · 第二阶段稳定性与抗干扰训练
 
 [模型包](53304/walk.zip) · [平地验收](53304/walk.gait-evaluation.json) · [推扰验收](53304/walk.push-evaluation.json) · [53297 对照](53304/baseline-53297.push-evaluation.json) · [训练配置](../walk-stage2-short-2080ti.json)
