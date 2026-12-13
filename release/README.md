@@ -1,5 +1,16 @@
 # HD1910 平地行走模型
 
+## 53297 · 两次仿真均通过 15/15
+
+[下载模型包](53297/walk.zip) · [首次验收](53297/walk.gait-evaluation.json) · [从 ZIP 解包后独立复测](53297/policy.gait-evaluation.json) · [训练配置](../walk-finetune-turn-six-2080ti.json)
+
+使用 RTX 2080 Ti 从 53292 号检查点续训 6 轮。包内含 policy.onnx、可续训的 checkpoint.pt、部署参数和训练配置。两次均使用种子 42、43、44，依次测试站立、以 0.2 m/s 前进、以 ±0.6 rad/s 左右转向和停止。每阶段 3 秒，统计后 2 秒的误差与直立程度，全程零复位。实机表现尚待验证。
+
+- ZIP SHA-256 C7BD203D29FD46DA909743D6670EA1C8B621A19DE3589C5F38CCA2898A7DFCAC
+- ONNX SHA-256 7B50334F36F8E2FBF8AAE8040E85ED988CF227C8FDB3C27000FC6777B2CFED94
+
+## 53292 · 早期版本
+
 [53292 模型包](53292/walk.zip) 包含 policy.onnx 和可续训的 checkpoint.pt。使用 RTX 2080 Ti 训练，在三个随机种子上分别检查站立、前进、左转、右转和停止。仅完成平地仿真，实机表现待验证。
 
 [首次验收](53292/walk.gait-evaluation.json) 通过 15/15。[从 ZIP 解包后独立复测](53292/policy.gait-evaluation.json) 通过 13/15，种子 42 和 43 的右转角速度平均绝对误差分别为 0.26005 和 0.25460 rad/s，超过 0.25 rad/s。两次均零复位。两份 ONNX 的 SHA-256 一致。
