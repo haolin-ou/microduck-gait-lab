@@ -22,6 +22,13 @@ def lateral_velocity_error(env, command_name, turn_scale=1.0):
 
 def apply_lateral_tracking(cfg, request):
     result = _apply_base_env(cfg, request)
+    interval = request.get("push_interval_s")
+    if interval is not None:
+        if (not isinstance(interval, list) or len(interval) != 2
+                or not all(type(x) in (int, float) and math.isfinite(x) for x in interval)
+                or not 0 < interval[0] <= interval[1]):
+            raise ValueError("Expected two ordered positive push intervals in seconds.")
+        result.events["push_robot"].interval_range_s = tuple(interval)
     weight = request.get("lateral_tracking_penalty")
     if weight is not None:
         if request["task"] != "Mjlab-Velocity-Flat-Backlash-MicroDuck":

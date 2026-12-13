@@ -18,6 +18,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--onnx", type=Path)
 parser.add_argument("--probe", action="store_true", help="Run five zero-action steps to verify the simulation setup")
 parser.add_argument("--request", type=Path, default=Path(__file__).with_name("walk-training-2080ti.json"))
+parser.add_argument("--push-test", action="store_true", help="Apply a fixed horizontal velocity pulse in each phase")
 args = parser.parse_args()
 if (args.onnx is None) == (not args.probe):
     parser.error("Use either --probe or --onnx PATH.")
@@ -32,6 +33,9 @@ agent = apply_agent(load_rl_cfg(request["task"]), request)
 apply_recipe(cfg, agent, request)
 configure_evaluation_events(cfg, request)
 cfg.scene.num_envs = 1
+if args.push_test:
+    from mjlab.envs.mdp.events import push_by_setting_velocity
+    cfg.seed = 42
 env = RslRlVecEnvWrapper(ManagerBasedRlEnv(cfg=cfg, device="cpu"), clip_actions=agent.clip_actions)
 
 try:
@@ -72,7 +76,8 @@ try:
         ("turn_right", (0.0, 0.0, -0.6)),
         ("stop", (0.0, 0.0, 0.0)),
     )
-    for seed in (42, 43, 44):
+    pulses = (("y", 0.25), ("y", -0.25), ("x", 0.25))
+    for seed, (axis, delta) in zip((42, 43, 44), pulses, strict=True):
         env.seed(seed)
         target.zero_()
         obs, _ = env.reset()
@@ -84,8 +89,14 @@ try:
             qw, qx, qy, qz = [float(v) for v in robot.root_link_quat_w[0]]
             yaw0 = atan2(2 * (qw*qz + qx*qy), 1 - 2 * (qy*qy + qz*qz))
             resets = 0
+            push_step = round(0.5 / world.step_dt)
+            push_alignment = 1.0
             for step in range(round(3.0 / world.step_dt)):
+                if args.push_test and step == push_step:
+                    push_by_setting_velocity(world, torch.tensor([0], device=env.device), {axis: (delta, delta)})
                 obs, _, done, _ = env.step(policy(obs))
+                if args.push_test and step >= push_step:
+                    push_alignment = min(push_alignment, -float(robot.projected_gravity_b[0, 2]))
                 if bool(done[0]):
                     resets += 1
                     policy.reset()
@@ -112,8 +123,18 @@ try:
                 "minimum_upright_alignment": upright,
                 "passes": resets == 0 and upright >= 0.75 and max(forward_error, lateral_error) <= 0.08 and turn_error <= 0.25,
             })
+            if args.push_test:
+                trials[-1].update(push_axis=axis, velocity_delta_m_s=delta,
+                                  push_time_s=push_step * world.step_dt,
+                                  minimum_alignment_since_push=push_alignment)
+                trials[-1]["passes"] = trials[-1]["passes"] and push_alignment >= 0.75
     result = {"model": model.name, "scope": "flat ground simulation", "passes": all(t["passes"] for t in trials), "trials": trials}
-    model.with_suffix(".gait-evaluation.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    suffix = ".gait-evaluation.json"
+    if args.push_test:
+        result["scope"] = "flat ground simulation with fixed velocity pulses"
+        result["startup_seed"] = cfg.seed
+        suffix = ".push-evaluation.json"
+    model.with_suffix(suffix).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2))
 finally:
     env.close()
