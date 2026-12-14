@@ -20,7 +20,13 @@ parser.add_argument("--probe", action="store_true", help="Run five zero-action s
 parser.add_argument("--request", type=Path, default=Path(__file__).with_name("walk-training-2080ti.json"))
 parser.add_argument("--push-test", action="store_true", help="Apply a fixed horizontal velocity pulse in each phase")
 parser.add_argument("--strong-push", action="store_true", help="Use 0.40 m/s pulses instead of 0.25 m/s")
+parser.add_argument("--sweep-case", type=int, choices=range(24))
 args = parser.parse_args()
+if args.sweep_case is not None:
+    from push_sweep import CASES, recovery_seconds
+    if args.strong_push or args.push_test or args.probe:
+        parser.error("Sweep cases select their own pulse.")
+    args.push_test = True
 if args.strong_push:
     args.push_test = True
 if (args.onnx is None) == (not args.probe):
@@ -81,6 +87,10 @@ try:
     )
     speed = 0.40 if args.strong_push else 0.25
     pulses = (("y", speed), ("y", -speed), ("x", speed))
+    pulse_time = 0.5
+    if args.sweep_case is not None:
+        axis, delta, pulse_time = CASES[args.sweep_case]
+        pulses = ((axis, delta),) * 3
     for seed, (axis, delta) in zip((42, 43, 44), pulses, strict=True):
         env.seed(seed)
         target.zero_()
@@ -93,7 +103,8 @@ try:
             qw, qx, qy, qz = [float(v) for v in robot.root_link_quat_w[0]]
             yaw0 = atan2(2 * (qw*qz + qx*qy), 1 - 2 * (qy*qy + qz*qz))
             resets = 0
-            push_step = round(0.5 / world.step_dt)
+            push_step = round(pulse_time / world.step_dt)
+            recovery_rows = []
             push_alignment = 1.0
             for step in range(round(3.0 / world.step_dt)):
                 if args.push_test and step == push_step:
@@ -101,6 +112,14 @@ try:
                 obs, _, done, _ = env.step(policy(obs))
                 if args.push_test and step >= push_step:
                     push_alignment = min(push_alignment, -float(robot.projected_gravity_b[0, 2]))
+                    if args.sweep_case is not None:
+                        velocity = robot.root_link_lin_vel_b[0]
+                        recovery_rows.append((
+                            abs(float(velocity[0]) - command[0]),
+                            abs(float(velocity[1]) - command[1]),
+                            abs(float(robot.root_link_ang_vel_b[0, 2]) - command[2]),
+                            -float(robot.projected_gravity_b[0, 2]),
+                        ))
                 if bool(done[0]):
                     resets += 1
                     policy.reset()
@@ -132,12 +151,16 @@ try:
                                   push_time_s=push_step * world.step_dt,
                                   minimum_alignment_since_push=push_alignment)
                 trials[-1]["passes"] = trials[-1]["passes"] and push_alignment >= 0.75
+                if args.sweep_case is not None:
+                    trials[-1]["recovery_s"] = None if resets else recovery_seconds(recovery_rows, world.step_dt)
     result = {"model": model.name, "scope": "flat ground simulation", "passes": all(t["passes"] for t in trials), "trials": trials}
     suffix = ".gait-evaluation.json"
     if args.push_test:
         result["scope"] = "flat ground simulation with fixed velocity pulses"
         result["startup_seed"] = cfg.seed
         suffix = ".strong-push-evaluation.json" if args.strong_push else ".push-evaluation.json"
+    if args.sweep_case is not None:
+        suffix = f".sweep-{args.sweep_case:02d}.json"
     model.with_suffix(suffix).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2))
 finally:

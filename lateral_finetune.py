@@ -35,6 +35,11 @@ def apply_lateral_tracking(cfg, request):
             raise ValueError("Push speed must be finite and positive.")
         velocity_range = result.events["push_robot"].params["velocity_range"]
         velocity_range.update(x=(-speed, speed), y=(-speed, speed))
+    turn_fraction = request.get("turn_fraction")
+    if turn_fraction is not None:
+        if type(turn_fraction) not in (int, float) or not 0 <= turn_fraction <= 1:
+            raise ValueError("Turn fraction must be between zero and one.")
+        result.commands["twist"].rel_turn_in_place_envs = turn_fraction
     weight = request.get("lateral_tracking_penalty")
     if weight is not None:
         if request["task"] != "Mjlab-Velocity-Flat-Backlash-MicroDuck":

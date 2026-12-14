@@ -1,5 +1,20 @@
 # HD1910 平地行走模型
 
+## 53327 · 两次通过 45 项仿真测试
+
+[模型和检查点](53327/walk.zip) · [训练配置](../walk-stage2-mae1-2080ti.json) · [平地](53327/walk.gait-evaluation.json) · [普通推扰](53327/walk.push-evaluation.json) · [增强推扰](53327/walk.strong-push-evaluation.json) · [解包复测报告](53327/recheck)
+
+从 53304 续训 24 轮，使用 4096 个环境。训练加入按误差上限归一化的绝对误差惩罚，每 1.6–3.2 秒施加随机水平扰动。训练入口为 mae_finetune.py。
+
+| 评测 | 平地 | 0.25 m/s | 0.40 m/s | 重置 |
+| --- | --- | --- | --- | --- |
+| 导出的 ONNX | 15/15 | 15/15 | 15/15 | 0 |
+| 从 ZIP 提取的 ONNX | 15/15 | 15/15 | 15/15 | 0 |
+
+每组覆盖种子 42、43、44 和站立、直行、左右转、停止五个动作。推扰发生在动作开始后 0.5 秒，三个种子依次使用 +Y、−Y、+X。两轮沿用同一组测试条件。平地启动状态可能有波动。此处仅验证仿真结果，未在实机测试。
+
+ONNX SHA-256 为 `396d5ce003427d22c578f406d0d252f6c9d2870c8615d7e7c42c63aa0ed4204e`。可在含原始 ONNX、解包 ONNX 和报告的导出目录运行 `python audit_walk.py <目录>` 复核。
+
 ## 53305 · 增强推扰实验版
 
 [实验模型](53305/walk.zip) · [训练配置](../walk-stage2-pair-2080ti.json) · [平地报告](53305/walk.gait-evaluation.json) · [普通推扰](53305/walk.push-evaluation.json) · [增强推扰](53305/walk.strong-push-evaluation.json) · [基线增强推扰](53305/baseline-53304.strong-push-evaluation.json)

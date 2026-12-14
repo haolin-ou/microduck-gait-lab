@@ -25,4 +25,16 @@ with patch.object(runner, "_apply_base_env", return_value=cfg):
         except ValueError:
             continue
         raise AssertionError("invalid push speed accepted")
+    twist = SimpleNamespace(rel_turn_in_place_envs=0.15)
+    cfg.commands = {"twist": twist}
+    runner.apply_lateral_tracking(cfg, {})
+    assert twist.rel_turn_in_place_envs == 0.15
+    runner.apply_lateral_tracking(cfg, {"turn_fraction": 0.35})
+    assert twist.rel_turn_in_place_envs == 0.35
+    for invalid in (-0.01, 1.01, True, float("nan")):
+        try:
+            runner.apply_lateral_tracking(cfg, {"turn_fraction": invalid})
+        except ValueError:
+            continue
+        raise AssertionError("invalid turn fraction accepted")
 print("stage 2 push schedule passed")
