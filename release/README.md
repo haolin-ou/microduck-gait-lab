@@ -1,5 +1,16 @@
 # HD1910 平地行走模型
 
+## 53374 · 45 项两次全过，扩展测试 309/360
+
+[模型和检查点](53374/walk.zip) · [训练配置](../walk-stage2-recovery1-2080ti.json) · [平地](53374/walk.gait-evaluation.json) · [普通推扰](53374/walk.push-evaluation.json) · [增强推扰](53374/walk.strong-push-evaluation.json) · [解包复测](53374/recheck) · [扩展报告](53374/walk.sweep.json)
+
+从 53327 用 mae_finetune.py 续训 48 轮，将偏航误差系数设为 1.7，随机推扰间隔调至 1.1–2.4 秒。导出模型和解包模型各通过 45/45，哈希相同。扩展测试沿用 53327 的评分和推扰矩阵，增加 16 项通过，零重置，最大倾角 15.64°。平均恢复时间 0.481 秒，最长 1.12 秒。仿真结果未经实机验证。
+
+| 推扰强度 | 0.5 秒 | 1 秒 | 1.5 秒 |
+| --- | --- | --- | --- |
+| 0.25 m/s | 60/60 | 57/60 | 57/60 |
+| 0.40 m/s | 60/60 | 41/60 | 34/60 |
+
 ## 53327 · 两次通过 45 项仿真测试
 
 [模型和检查点](53327/walk.zip) · [训练配置](../walk-stage2-mae1-2080ti.json) · [平地](53327/walk.gait-evaluation.json) · [普通推扰](53327/walk.push-evaluation.json) · [增强推扰](53327/walk.strong-push-evaluation.json) · [解包复测报告](53327/recheck)
