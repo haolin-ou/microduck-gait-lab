@@ -39,6 +39,10 @@ def train(request):
         runner = "pulse_finetune.py"
     if "anchor_weight" in cfg:
         runner = "anchor_finetune.py"
+    if "reversal_fraction" in cfg:
+        runner = "transition_finetune.py"
+    if "worst_tracking_weight" in cfg:
+        runner = "worst_finetune.py"
     subprocess.run(["bash", ROOT / "run-walk-training.sh", request, ROOT / runner],
                    check=True, stdout=subprocess.DEVNULL)
     subprocess.run(["bash", ROOT / "verify-walk-checkpoint.sh", str(index), request],
