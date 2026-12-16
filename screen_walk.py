@@ -33,6 +33,12 @@ def train(request):
     cfg = json.loads(request.read_text())
     index = int(Path(cfg["checkpoint"]).stem.split("_")[-1]) + cfg["iterations"] - 1
     runner = "mae_finetune.py" if "tracking_cost" in cfg else "lateral_finetune.py"
+    if "yaw_progress_weight" in cfg:
+        runner = "progress_finetune.py"
+    if "recovery_weight" in cfg:
+        runner = "pulse_finetune.py"
+    if "anchor_weight" in cfg:
+        runner = "anchor_finetune.py"
     subprocess.run(["bash", ROOT / "run-walk-training.sh", request, ROOT / runner],
                    check=True, stdout=subprocess.DEVNULL)
     subprocess.run(["bash", ROOT / "verify-walk-checkpoint.sh", str(index), request],
