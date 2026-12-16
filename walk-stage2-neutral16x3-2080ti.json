@@ -1,0 +1,40 @@
+{
+  "op": "train",
+  "engine": "official_0151",
+  "task": "Mjlab-Velocity-Flat-Backlash-MicroDuck",
+  "run_name": "own_hd1910_stage2_neutral16x3_2080ti",
+  "num_envs": 4096,
+  "iterations": 300,
+  "seed": 552,
+  "training_firmware_p": 5,
+  "training_action_scale": 1.0,
+  "checkpoint": "/root/microduck-training-studio/engines/official_0151/logs/rsl_rl/velocity/2026-12-16_16-58-29_own_hd1910_stage2_switch16x6_2080ti/model_53673.pt",
+  "reward_weights": {
+    "track_linear_velocity": 7.0,
+    "track_angular_velocity": 7.4,
+    "upright": 2.15,
+    "body_ang_vel": -0.08
+  },
+  "lateral_tracking_penalty": 12,
+  "turn_lateral_penalty_scale": 0.45,
+  "push_interval_s": [
+    1.15,
+    2.25
+  ],
+  "turn_fraction": 0.24,
+  "tracking_cost": 1.6,
+  "entropy": 0.002,
+  "yaw_cost_scale": 1.4,
+  "yaw_progress_weight": 0.7,
+  "turn_shortfall": 1.5,
+  "impulse_range": [
+    0.35,
+    0.43
+  ],
+  "recovery_weight": 2.6,
+  "anchor_weight": 0.09,
+  "reversal_fraction": 0.42,
+  "worst_tracking_weight": 2.5,
+  "slow_fraction": 0.24,
+  "neutral_probability": 0.85
+}

@@ -31,6 +31,16 @@ def configure(cfg, request):
     weight = request["worst_tracking_weight"]
     if type(weight) not in (int, float) or not 0 < weight <= 6:
         raise ValueError("Invalid worst tracking weight")
+    if "neutral_probability" in request:
+        probability = request["neutral_probability"]
+        if type(probability) not in (int, float) or not 0 < probability < 1:
+            raise ValueError("Expected neutral_probability strictly between zero and one")
+        for name in ("head_pose", "body_pose"):
+            pose = cfg.commands[name]
+            if not hasattr(pose, "zero_command_prob"):
+                raise TypeError(f"{name} does not support neutral commands")
+            pose.zero_command_prob = probability
+        print(f"Neutral head/body resampling probability per command: {probability}", flush=True)
     cfg = configure_transitions(cfg, request)
     cfg.rewards["worst_tracking"] = RewardTermCfg(
         func=worst_tracking, weight=-weight, params={"command_name": "twist"})

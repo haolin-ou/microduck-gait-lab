@@ -43,6 +43,10 @@ def train(request):
         runner = "transition_finetune.py"
     if "worst_tracking_weight" in cfg:
         runner = "worst_finetune.py"
+    if "surge_weight" in cfg:
+        runner = "surge_finetune.py"
+    if "turn_stall_weight" in cfg:
+        runner = "stall_finetune.py"
     subprocess.run(["bash", ROOT / "run-walk-training.sh", request, ROOT / runner],
                    check=True, stdout=subprocess.DEVNULL)
     subprocess.run(["bash", ROOT / "verify-walk-checkpoint.sh", str(index), request],
