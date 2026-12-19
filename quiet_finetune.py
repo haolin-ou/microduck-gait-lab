@@ -43,8 +43,28 @@ def quieter(algorithm, factor):
         algorithm.act = act
 
 
+def configure_training(cfg, request):
+    cfg = configure(cfg, request)
+    if "velocity_widths" in request:
+        linear, angular = request["velocity_widths"]
+        if not (all(type(v) in (float, int) for v in (linear, angular))
+                and .08 <= linear <= .35 and .2 <= angular <= .75):
+            raise ValueError("Invalid velocity reward widths")
+        cfg.rewards["track_linear_velocity"].params["std"] = linear
+        cfg.rewards["track_angular_velocity"].params["std"] = angular
+        print(f"Velocity reward widths: {linear}, {angular}", flush=True)
+    if "swing_window" in request:
+        low, high = request["swing_window"]
+        if not all(type(v) in (float, int) for v in (low, high)) or not .04 <= low < high <= .3:
+            raise ValueError("Invalid swing reward window")
+        params = cfg.rewards["air_time"].params
+        params.update(threshold_min=low, threshold_max=high)
+        print(f"Foot swing reward interval: {low} to {high} s", flush=True)
+    return cfg
+
+
 if __name__ == "__main__":
     req = json.loads(Path(sys.argv[1]).read_text())
-    runtime_adapter.apply_env = configure
+    runtime_adapter.apply_env = configure_training
     with anchor_updates(PPO, req["anchor_weight"]), quieter(PPO, req["exploration_factor"]):
         runtime_adapter.main(req)
