@@ -10,10 +10,15 @@ from training import runtime_adapter
 from progress_finetune import configure as configure_base
 
 
-def random_push(env, env_ids, min_speed, max_speed):
+def random_push(env, env_ids, min_speed, max_speed, clean_stride=0):
     asset = env.scene["robot"]
     if env_ids is None:
         env_ids = torch.arange(env.num_envs, device=env.device)
+    if clean_stride:
+        # Keep an interleaved subset of environments free from imposed impulses.
+        env_ids = env_ids[env_ids.remainder(clean_stride) != 0]
+        if env_ids.numel() == 0:
+            return
     velocity = asset.data.root_link_vel_w[env_ids].clone()
     angle = torch.rand(len(env_ids), device=env.device) * (2 * math.pi)
     speed = torch.empty_like(angle).uniform_(min_speed, max_speed)
@@ -52,6 +57,12 @@ def configure(cfg, request):
     event = cfg.events["push_robot"]
     event.func = random_push
     event.params = {"min_speed": low, "max_speed": high}
+    if "clean_stride" in request:
+        stride = request["clean_stride"]
+        if type(stride) is not int or not 2 <= stride <= 10:
+            raise ValueError("Expected clean_stride from 2 to 10")
+        event.params["clean_stride"] = stride
+        print(f"One environment in {stride} without imposed pushes", flush=True)
     cfg.rewards["pulse_recovery"] = RewardTermCfg(
         func=recovery_cost, weight=-weight, params={"command_name": "twist"})
     return cfg

@@ -43,8 +43,31 @@ def quieter(algorithm, factor):
         algorithm.act = act
 
 
+def split_com(original, fraction):
+    from functools import wraps
+
+    @wraps(original)
+    def reset(env, env_ids, ranges, **kwargs):
+        if env_ids is None:
+            env_ids = torch.arange(env.num_envs, device=env.device)
+        near = env_ids < int(env.num_envs * fraction)
+        for ids, bounds in ((env_ids[near], (max(-.003, ranges[0]), min(.003, ranges[1]))),
+                            (env_ids[~near], ranges)):
+            if ids.numel():
+                original(env, ids, ranges=bounds, **kwargs)
+    return reset
+
+
 def configure_training(cfg, request):
     cfg = configure(cfg, request)
+    if "near_com_fraction" in request:
+        fraction = request["near_com_fraction"]
+        if type(fraction) not in (int, float) or not .1 <= fraction <= .85:
+            raise ValueError("Invalid nominal mass fraction")
+        for name in ("randomize_com", "randomize_head_com"):
+            event = cfg.events[name]
+            event.func = split_com(event.func, fraction)
+        print(f"Near-nominal CoM sampling: {fraction}", flush=True)
     if "velocity_widths" in request:
         linear, angular = request["velocity_widths"]
         if not (all(type(v) in (float, int) for v in (linear, angular))

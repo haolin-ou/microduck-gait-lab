@@ -36,3 +36,15 @@ with patch.object(ft, "configure_base", return_value=cfg):
             continue
         raise AssertionError(limits)
 print("Impulse direction, magnitude, timing and reset tests passed")
+
+
+# Excluded environments should never receive an impulse or recovery penalty.
+env.num_envs = 4
+del env._duck_last_push
+data.root_link_vel_w = original.clone()
+ft.random_push(env, torch.tensor([0, 2]), .4, .4, clean_stride=2)
+assert not hasattr(env, "_duck_last_push")
+ft.random_push(env, None, .4, .4, clean_stride=2)
+torch.testing.assert_close((data.root_link_vel_w - original)[:, :2].norm(dim=1), torch.tensor([0., .4, 0., .4]))
+torch.testing.assert_close(ft.recovery_cost(env, "twist"), torch.tensor([0., .65, 0., .65]))
+print("Mixed clean and disturbed environments passed")
