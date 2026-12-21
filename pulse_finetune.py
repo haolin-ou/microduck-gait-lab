@@ -46,6 +46,23 @@ def recovery_cost(env, command_name):
     return torch.where(elapsed_steps < round(.6 / env.step_dt), torch.nan_to_num(cost, nan=8.).clamp_max(8.), 0.)
 
 
+def transient_risk(env, command_name):
+    steps = env.episode_length_buf
+    if not hasattr(env, "_duck_last_push"):
+        return torch.zeros_like(steps, dtype=torch.float32)
+    age = steps - env._duck_last_push
+    active = (age >= 0) & (age * env.step_dt < .7)
+    command = env.command_manager.get_command(command_name)
+    data = env.scene["robot"].data
+    # Penalize large lean across tasks, without requiring a rigid upright gait.
+    tilt = ((data.projected_gravity_b[:, 2] + .978) / .06).clamp(0., 3.)
+    straight = (command[:, 0] > .08) & (command[:, 1].abs() < .05) & (command[:, 2].abs() < .12)
+    yaw = (data.root_link_ang_vel_b[:, 2] - command[:, 2]).abs()
+    lateral = (data.root_link_lin_vel_b[:, 1] - command[:, 1]).abs()
+    cost = tilt + straight * ((yaw - .12).relu() / .25 + (lateral - .04).relu() / .08)
+    return torch.where(active, torch.nan_to_num(cost, nan=9.).clamp_max(9.), 0.)
+
+
 def configure(cfg, request):
     weight = request["recovery_weight"]
     low, high = request["impulse_range"]
@@ -65,6 +82,12 @@ def configure(cfg, request):
         print(f"One environment in {stride} without imposed pushes", flush=True)
     cfg.rewards["pulse_recovery"] = RewardTermCfg(
         func=recovery_cost, weight=-weight, params={"command_name": "twist"})
+    if "risk_weight" in request:
+        risk = request["risk_weight"]
+        if type(risk) not in (int, float) or not 0 < risk <= 6:
+            raise ValueError("Invalid transient risk weight")
+        cfg.rewards["transient_risk"] = RewardTermCfg(
+            func=transient_risk, weight=-risk, params={"command_name": "twist"})
     return cfg
 
 

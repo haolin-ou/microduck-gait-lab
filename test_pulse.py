@@ -48,3 +48,15 @@ ft.random_push(env, None, .4, .4, clean_stride=2)
 torch.testing.assert_close((data.root_link_vel_w - original)[:, :2].norm(dim=1), torch.tensor([0., .4, 0., .4]))
 torch.testing.assert_close(ft.recovery_cost(env, "twist"), torch.tensor([0., .65, 0., .65]))
 print("Mixed clean and disturbed environments passed")
+
+
+command = torch.zeros(4, 3)
+command[0, 0] = .2
+env.command_manager.get_command = lambda name: command
+data.projected_gravity_b = torch.zeros(4, 3)
+data.projected_gravity_b[:, 2] = torch.tensor([-1., -.918, -.8, -.8])
+data.root_link_ang_vel_b[:, 2] = .37
+data.root_link_lin_vel_b[:, 1] = .12
+env._duck_last_push = steps - torch.tensor([5, 12, 36, -1])
+torch.testing.assert_close(ft.transient_risk(env, "twist"), torch.tensor([2., 1., 0., 0.]))
+print("Post-push straight tracking, tilt and inactive windows passed")

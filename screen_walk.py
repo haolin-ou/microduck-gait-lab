@@ -51,6 +51,11 @@ def train(request):
         runner = "quiet_finetune.py"
     subprocess.run(["bash", ROOT / "run-walk-training.sh", request, ROOT / runner],
                    check=True, stdout=subprocess.DEVNULL)
+    return check_index(request, index)
+
+
+def check_index(request, index):
+    cfg = json.loads(request.read_text())
     subprocess.run(["bash", ROOT / "verify-walk-checkpoint.sh", str(index), request],
                    check=True, stdout=subprocess.DEVNULL)
     run, = (ROOT / "exports").glob("*_" + cfg["run_name"])
